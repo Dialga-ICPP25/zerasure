@@ -122,6 +122,9 @@ public:
     }
 };
 
+/**
+ * zerasure matrix调度的类
+ */
 class ZOXC
 {
 public:

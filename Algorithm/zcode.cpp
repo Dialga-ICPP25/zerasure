@@ -52,6 +52,7 @@ POSSIBILITY OF SUCH DAMAGE.
 #include <algorithm>
 #include <string.h>
 #include <stdio.h>
+#include "pm.h"
 #include "../Search/zrandomarray.h"
 
 ZCode::ZCode(int tk, int tm, int tw, int mp)
@@ -88,6 +89,7 @@ void ZCode::test_speed()
     // gen original data
     int size = 1024*1024*1024;
     // padded to multiple blocksize
+    // size must be multiple of blocksize (blocksize = packetsize * K * W) to ensure uniform distribution
     while(size%(blocksize) != 0)
         size ++;
     int loops = size/(blocksize);
@@ -208,4 +210,158 @@ void ZCode::test_speed()
         printf(" ??? Diff\n");
 
     free(adat);
+}
+
+#define OBJSIZE 4096
+#define LOOPS 1
+void ZCode::encode_pm(int objsize) {
+    int size = 1024 * 1024 * 1024;  // 参与编码的datasize
+    int times = size / objsize / K;
+    while (times % 6 != 1) times--;  // 这个动作一样保持了size是blocksize整数倍 (blocksize =  packetsize * K * W)
+    size = times*objsize*K;
+
+    char *dev_path = "/dev/dax2.0";  // 6 channels
+	pm_addr *pm_addr = init_pmem(dev_path);
+    char *start;
+    if (pm_alloc_align(&start, 256, size*(K+M)/K)) return;
+    // rand_pm_addr(start, size*(K+M)/K);  // 随机填充数据
+
+    char ***data_pm = generate_tasks(K, M, objsize, times, start);  // 生成任务，代替dat和par
+    int *order = gen_random_index(times, times);  // random
+	// int *order = gen_seq_index(times);
+
+    // char* dat = (char*) malloc(size);
+    // for (int i = 0; i < size; i++) dat[i] = rand();
+    // char** par = malloc2d(M, size / K); // m*(size/k) 的大数组
+    // char** parities = new char*[M];
+    // for (int i = 0; i < M; i++) parities[i] = par[i];
+
+    // encode
+    printf("K = %d, M = %d, times = %d, size = %d, objsize = %d\n", K, M, times, size, objsize);
+    struct timeval t0, t1;
+    // record_pmwatch_data("pmwatch.record.start");
+    gettimeofday(&t0, NULL);
+    for (int i = 0; i < LOOPS; i++) {
+        // encode_single_chunk(dat + i * blocksize, blocksize, parities);
+        // for (int j = 0; j < M; j++) parities[j] += blocksize / K;
+
+        for (int j = 0; j < times; j++) {
+            // &data_pm[order[j]][0], &data_pm[order[j]][k],
+            char ** data = data_pm[order[j]];
+            char ** parities = &data_pm[order[j]][K];
+            encode_multiple_chunk(data, 
+                                objsize, 
+                                parities);
+        }
+    }
+    gettimeofday(&t1, NULL);
+    long long diff = diff_us(t0, t1);
+    // record_pmwatch_data("pmwatch.record.end");
+    printf("Zerasure_Encode throughput: %f GB/S, total_t=%f s\n", 
+                                    size*LOOPS / 1024.0 / 1024 * 1000.0 / (diff),
+                                    diff/1000.0/1000.0);
+}
+
+void ZCode::decode_pm(int objsize) {
+    int size = 1024 * 1024 * 1024; // Target total data size (K blocks)
+    int times = size / objsize / K;
+    // Ensure size is multiple of K * objsize
+    size = times * objsize * K;
+     if (size == 0) {
+        printf("Error: Calculated size is 0. Check objsize and K.\n");
+        return;
+    }
+    printf("Decode PM Test: K=%d, M=%d, W=%d, objsize=%d, packetsize=%d, times=%d, total_data_size=%d\n",
+           K, M, W, objsize, packetsize, times, size);
+
+    // 1. Initialize PM
+    char *dev_path = "/dev/dax2.0";
+    pm_addr *pm_addr_info = init_pmem(dev_path);
+     if (!pm_addr_info) {
+        printf("Failed to initialize PM\n");
+        return;
+    }
+    char *pm_start_addr;
+    size_t total_pm_size = (size_t)size * (K + M) / K; // Total size for K data + M parity
+    // Allocate PM, but we won't explicitly fill it here. Assume it's pre-filled.
+    if (pm_alloc_align(&pm_start_addr, 256, total_pm_size)) {
+        printf("Failed to allocate PM memory\n");
+        return;
+    }
+    // printf("Allocated %zu bytes of PM memory at %p (assuming pre-filled with encoded data)\n", total_pm_size, pm_start_addr);
+
+    // 2. Generate Task Pointers to the existing PM regions
+    // printf("Generating task pointers to assumed PM data...\n");
+    char ***data_pm = generate_tasks(K, M, objsize, times, pm_start_addr);
+     if (!data_pm) {
+        printf("Failed to generate tasks\n");
+        return;
+    }
+
+    // 3. Simulate Erasures (Select which blocks are 'lost')
+    // printf("Simulating erasures (selecting indices)...\n");
+    ZRandomArray zra(K + M);
+    int* p = zra.next_random(K + M, K + M); // Get random permutation
+    vector<int> lost_indices;
+    // printf("Lost Blocks (Indices 0..K-1 are data, K..K+M-1 are parity): ");
+    for (int i = 0; i < M; i++) { // Choose M blocks to lose
+        lost_indices.push_back(p[i]);
+        // if (p[i] < K)
+        //     printf(" data %d,", p[i]);
+        // else
+        //     printf(" parity %d,", p[i] - K);
+    }
+    printf("\n");
+    delete[] p; // Free random permutation array
+    // NOTE: We are NOT zeroing out the data in PM in this simplified version.
+    // decode_multiple_chunk will read existing (assumed valid) data/parity
+    // and overwrite the locations corresponding to lost_indices.
+
+    // 4. Prepare for Decoding (Set erasure info)
+    // printf("Setting erasure information for decoder...\n");
+    // This function calculates the decoding schedule based on lost_indices
+    set_erasure(lost_indices); // Assuming ZCode instance has this method
+
+    // 5. Perform Decoding & Timing
+    // printf("Starting decoding process...\n");
+    int *decode_order = gen_random_index(times, times); // Use random order for decoding test
+    // int *decode_order = gen_seq_index(times);
+
+    struct timeval t0, t1;
+    // record_pmwatch_data("pmwatch.record.decode.start"); // Use appropriate names
+    gettimeofday(&t0, NULL);
+
+    for (int i = 0; i < LOOPS; i++) {
+        for (int j = 0; j < times; j++) {
+            char ** current_data_ptrs = data_pm[decode_order[j]]; // K pointers
+            char ** current_parity_ptrs = &data_pm[decode_order[j]][K]; // M pointers
+
+            // Call the multi-chunk decode function.
+            // It reads from available blocks (pointed to by current_data_ptrs/current_parity_ptrs)
+            // and writes reconstructed data into the pointers corresponding to lost blocks.
+            decode_multiple_chunk(current_data_ptrs, objsize, current_parity_ptrs);
+        }
+    }
+
+    gettimeofday(&t1, NULL);
+    long long diff = diff_us(t0, t1);
+    record_pmwatch_data("pmwatch.record.decode.end");
+    // printf("Decoding finished.\n");
+
+    // 6. Calculate and Print Speed
+    // Throughput based on the total original data size 'size'
+    double throughput_gb_s = (double)size * LOOPS / (1024.0 * 1024 * 1024) / (diff / 1000000.0);
+    printf("Zerasure_Decode throughput: %f GB/S, total_t=%f s\n",
+           throughput_gb_s,
+           diff / 1000.0 / 1000.0);
+
+    // 7. Cleanup
+    // printf("Cleaning up resources...\n");
+    // free(decode_order);
+    // // Free task pointers structure
+    // for(int i=0; i<times; ++i) free(data_pm[i]);
+    // free(data_pm);
+    // pm_free(pm_start_addr); // Free PM memory
+    // // close_pmem(pm_addr_info); // Close PM device if applicable
+    // printf("Simplified Decode PM test finished.\n");
 }

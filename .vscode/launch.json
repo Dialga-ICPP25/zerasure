@@ -1,0 +1,53 @@
+{
+    // Use IntelliSense to learn about possible attributes.
+    // Hover to view descriptions of existing attributes.
+    // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "zerausre (sudo)",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "/home/gray/zerasure/zerasure", // Updated to main executable path
+            "args": [ // Arguments for code command with full parameters
+                "code",
+                "256",    // packetsize
+                "7",      // strategy
+                "2048",   // objsize
+                "8",      // K
+                "4",      // M 
+                "8",      // W
+                "58", "57", "56", "55", "54", "49", "29", "62", // arr[0..7]
+                "61", "1", "50", "52"  // arr[8..11]
+            ],
+            "stopAtEntry": false,
+            "cwd": "${workspaceFolder}",
+            "environment": [
+                {
+                    "name": "LD_LIBRARY_PATH",
+                    "value": "/home/gray/spdk/dpdk/build/lib:/home/gray/spdk/build/lib:/home/gray/spdk/dpdk/build/lib:/home/gray/spdk/build/lib:${env:LD_LIBRARY_PATH}"
+                },
+                {
+                    "name": "PATH",
+                    "value": "/home/gray/spdk/dpdk/build/bin:/home/gray/spdk/build/bin:/home/gray/pmu-tools:/home/gray/spdk/dpdk/build/bin:/home/gray/spdk/build/bin:/home/gray/pmu-tools:${env:PATH}"
+                }
+            ],
+            "externalConsole": false,
+            "MIMode": "gdb",
+            "miDebuggerPath": "/usr/bin/gdb",
+            "pipeTransport": {
+                "pipeCwd": "${workspaceFolder}",
+                "pipeProgram": "/usr/bin/sudo",
+                "pipeArgs": ["-E", "/usr/bin/gdb", "--interpreter=mi"],
+                "debuggerPath": "/usr/bin/gdb"
+            },
+            "setupCommands": [
+                {
+                    "description": "Enable pretty-printing for gdb",
+                    "text": "-enable-pretty-printing",
+                    "ignoreFailures": true
+                }
+            ]
+        }
+    ]
+}

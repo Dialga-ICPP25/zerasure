@@ -51,6 +51,7 @@ POSSIBILITY OF SUCH DAMAGE.
 #include <string.h>
 #include "Example/zexample.h"
 
+// 用于选择不同的优化算法，包含不同的成本函数和调度策略
 void usage()
 {
     printf("Usage:\n");
@@ -107,7 +108,7 @@ int main(int argc, char *argv[])
     if(strcmp(argv[1], "ge") == 0)
         ZExample::ge(argc,argv);
 
-    if(strcmp(argv[1], "code") == 0)
+    if(strstr(argv[1], "code") != NULL)
         ZExample::code(argc,argv);
 
     printf("\n\n *********  End zerasure **********\n\n");

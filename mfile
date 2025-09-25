@@ -16,7 +16,8 @@ OBJS=galois.o \
 
 CC=gcc
 CXX=g++
-VEC=VEC128
+# VEC=VEC128
+VEC=VEC256
 LEMON_DIR=../usr/local/include
 CFLAGS=-mavx2 -msse4 -O2 -D$(VEC)
 CXXFLAGS=-mavx2 -msse4 -O2 -D$(VEC) -I$(LEMON_DIR)

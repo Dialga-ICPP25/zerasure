@@ -1,3 +1,8 @@
+Changes we made:
+- Added pm.h with PMDK to control pmem read/write operations, with some configurations hardcoded in the code.
+- For large stripes, zerasure's search strategy cannot converge at all, we can only provide suboptimal search results for medium-sized stripes
+- Provided consistent encoding and decoding behavior test entry points
+
 # Zerasure
 Zerasure is the source code repository for the FAST'19 paper
 
@@ -16,6 +21,17 @@ Source code of this library is partially ported into the repo for convinient com
 - LEMON:
 https://lemon.cs.elte.hu/trac/lemon  
 Source code of this library is not included in this repo. Please compile and install via link above. The version tested is *lemon-1.3.1*. Neither the authors nor Texas A&M University own this source code. All rights are reserved to the Egerváry Combinatorial Optimization Research Group under the [Boost License](https://opensource.org/licenses/BSL-1.0).
+
+```bash
+wget http://lemon.cs.elte.hu/pub/sources/lemon-1.3.1.tar.gz
+tar xzvf lemon-1.3.1.tar.gz
+cd lemon-1.3.1
+mkdir build
+cd build
+cmake ..
+make -j
+sudo make install
+```
 
 ## Compile
 Zerasure uses **qmake** to organize the project. No *QT* module, however, is used in the source code.

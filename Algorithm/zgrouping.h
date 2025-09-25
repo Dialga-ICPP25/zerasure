@@ -61,8 +61,10 @@ public:
     ZGrouping(int tK, int tM, int tW, vector<int> &arr, bool isNormal, bool isWeightedGrouping, int packagesize);
     ~ZGrouping();
     void encode_single_chunk(char* data, int len, char**& parities);
+    void encode_multiple_chunk(char** data, int objsize, char** parities);
     void set_erasure(vector<int> arr);
     void decode_single_chunk(char** &data, char** &parities);
+    void decode_multiple_chunk(char** data, int objsize, char** parities);
 
 private:
     int *matrix;

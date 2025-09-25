@@ -60,10 +60,14 @@ class ZCode
 public:
     ZCode(int tk, int tm, int tw, int mp);
     void test_speed();
+    void encode_pm(int objsize = 4096);
+    void decode_pm(int objsize = 4096);
 
     virtual void encode_single_chunk(char* data, int len, char**& parities)=0;  // data len should be exactly blocksize of length
+    virtual void encode_multiple_chunk(char** data, int objsize, char** parities)=0;
     virtual void set_erasure(vector<int> arr)=0;
     virtual void decode_single_chunk(char** &data, char** &parities)=0;
+    virtual void decode_multiple_chunk(char** data, int objsize, char** parities)=0;
 
     int K;
     int M;

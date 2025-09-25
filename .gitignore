@@ -33,3 +33,4 @@
 
 # qt user files
 *.user*
+.vscode/settings.json

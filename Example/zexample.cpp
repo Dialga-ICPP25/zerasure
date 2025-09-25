@@ -153,85 +153,208 @@ void ZExample::ge(int argc, char *argv[])
         printf("usage: K M W S init_population select_rate crossover_rate tmutation_rate max_population cost_func[0..2] strategy[0..7]\n");
 }
 
+/**
+ * example argv:
+ * packetsize = 16384, strategy = 7, K = 5, M = 2, W = 4, arr = 6 1 7 5 9 3 11 
+ * 
+ * 用cin来传入的arr
+ */
+// void ZExample::code(int argc, char *argv[])
+// {
+//     if(argc == 4 || argc == 5)
+//     {
+//         int K,M,W,packetsize,stra;
+//         int objsize = 4096;
+//         packetsize = atoi(argv[2]);
+//         stra = atoi(argv[3]);
+//         if (argc > 4) { // 指定了objsize
+//             objsize = atoi(argv[4]);
+//         }
+//         // 从输入流上获得编码的preopt相关信息
+//         cin >> K >> M >> W;
+//         vector<int> arr(K+M,0);
+//         for(int i = 0;i<K+M;i++)
+//             cin >> arr[i];
+
+//         printf("packetsize = %d, strategy = %d, K = %d, M = %d, W = %d, arr = ",packetsize,stra,K,M,W);
+//         for(int i = 0;i<K+M;i++)
+//             printf("%d ",arr[i]);
+//         printf("\n");
+
+//         //    const int packetsize = 1;
+//         ZCode *zc;
+//         bool isSmart;
+//         bool isNormal;
+//         bool isWeightedGrouping;
+
+//         switch(stra)
+//         {
+//         case 0:
+//             // natual dumb
+//             isSmart = false;
+//             isNormal = false;
+//             zc = (ZCode*) new ZCauchy(K,M,W,arr,isSmart,isNormal,packetsize);
+//             break;
+//         case 1:
+//             // natual smart
+//             isSmart = true;
+//             isNormal = false;
+//             zc = (ZCode*) new ZCauchy(K,M,W,arr,isSmart,isNormal,packetsize);
+//             break;
+//         case 2:
+//             // natual grouping unweighed
+//             isNormal = false;
+//             isWeightedGrouping = false;
+//             zc = (ZCode*) new ZGrouping(K,M,W,arr,isNormal,isWeightedGrouping,packetsize);
+//             break;
+//         case 3:
+//             // natual grouping weighted
+//             isNormal = false;
+//             isWeightedGrouping = true;
+//             zc = (ZCode*) new ZGrouping(K,M,W,arr,isNormal,isWeightedGrouping,packetsize);
+//             break;
+//         case 4:
+//             // normal dumb
+//             isSmart = false;
+//             isNormal = true;
+//             zc = (ZCode*) new ZCauchy(K,M,W,arr,isSmart,isNormal,packetsize);
+//             break;
+//         case 5:
+//             // normal smart
+//             isSmart = true;
+//             isNormal = true;
+//             zc = (ZCode*) new ZCauchy(K,M,W,arr,isSmart,isNormal,packetsize);
+//             break;
+//         case 6:
+//             // normal unweighted
+//             isNormal = true;
+//             isWeightedGrouping = false;
+//             zc = (ZCode*) new ZGrouping(K,M,W,arr,isNormal,isWeightedGrouping,packetsize);
+//             break;
+//         case 7:
+//             // normal weighted
+//             isNormal = true;
+//             isWeightedGrouping = true;
+//             zc = (ZCode*) new ZGrouping(K,M,W,arr,isNormal,isWeightedGrouping,packetsize);
+//             break;
+//         default:
+//             printf("Unknown strategy, exiting...\n");
+//             exit(0);
+//         }
+//         // zc->test_speed();
+//         zc->encode_pm(objsize);
+//     }
+//     else
+//         printf("usage: packetsize strategy[0..7]\n");
+// }
+
+/**
+ * example argv:
+ * sudo ./zerasure code 256 7 8 4 8 58 57 56 55 54 49 29 62 61 1 50 52 2048
+ * Format: ./zerasure code <packetsize> <strategy> <[objsize]> <K> <M> <W> <arr[0]> ... <arr[K+M-1]>
+ */
 void ZExample::code(int argc, char *argv[])
 {
-    if(argc == 4)
-    {
-        int K,M,W,packetsize,stra;
-        cin >> K >> M >> W;
-        packetsize = atoi(argv[2]);
-        stra = atoi(argv[3]);
-        vector<int> arr(K+M,0);
-        for(int i = 0;i<K+M;i++)
-            cin >> arr[i];
-
-        printf("packetsize = %d, strategy = %d, K = %d, M = %d, W = %d, arr = ",packetsize,stra,K,M,W);
-        for(int i = 0;i<K+M;i++)
-            printf("%d ",arr[i]);
-        printf("\n");
-
-        //    const int packetsize = 1;
-        ZCode *zc;
-        bool isSmart;
-        bool isNormal;
-        bool isWeightedGrouping;
-
-        switch(stra)
-        {
-        case 0:
-            // natual dumb
-            isSmart = false;
-            isNormal = false;
-            zc = (ZCode*) new ZCauchy(K,M,W,arr,isSmart,isNormal,packetsize);
-            break;
-        case 1:
-            // natual smart
-            isSmart = true;
-            isNormal = false;
-            zc = (ZCode*) new ZCauchy(K,M,W,arr,isSmart,isNormal,packetsize);
-            break;
-        case 2:
-            // natual grouping unweighed
-            isNormal = false;
-            isWeightedGrouping = false;
-            zc = (ZCode*) new ZGrouping(K,M,W,arr,isNormal,isWeightedGrouping,packetsize);
-            break;
-        case 3:
-            // natual grouping weighted
-            isNormal = false;
-            isWeightedGrouping = true;
-            zc = (ZCode*) new ZGrouping(K,M,W,arr,isNormal,isWeightedGrouping,packetsize);
-            break;
-        case 4:
-            // normal dumb
-            isSmart = false;
-            isNormal = true;
-            zc = (ZCode*) new ZCauchy(K,M,W,arr,isSmart,isNormal,packetsize);
-            break;
-        case 5:
-            // normal smart
-            isSmart = true;
-            isNormal = true;
-            zc = (ZCode*) new ZCauchy(K,M,W,arr,isSmart,isNormal,packetsize);
-            break;
-        case 6:
-            // normal unweighted
-            isNormal = true;
-            isWeightedGrouping = false;
-            zc = (ZCode*) new ZGrouping(K,M,W,arr,isNormal,isWeightedGrouping,packetsize);
-            break;
-        case 7:
-            // normal weighted
-            isNormal = true;
-            isWeightedGrouping = true;
-            zc = (ZCode*) new ZGrouping(K,M,W,arr,isNormal,isWeightedGrouping,packetsize);
-            break;
-        default:
-            printf("Unknown strategy, exiting...\n");
-            exit(0);
-        }
-        zc->test_speed();
+    // 检查参数数量，至少需要 8 个参数（包括程序名、code 和 6 个固定参数）
+    if (argc < 8) {
+        printf("usage: ./zerasure code packetsize strategy objsize K M W arr[0] ... arr[K+M-1]\n");
+        exit(1);
     }
-    else
-        printf("usage: packetsize strategy[0..7]\n");
+
+    // 从命令行参数中解析参数
+    int packetsize = atoi(argv[2]);
+    int stra = atoi(argv[3]);
+    int objsize = atoi(argv[4]);
+    int K = atoi(argv[5]);
+    int M = atoi(argv[6]);
+    int W = atoi(argv[7]);
+
+    // 检查参数总数是否正确，总数应为 8 + K + M（包括程序名）
+    if (argc != 8 + K + M) {
+        printf("Error: incorrect number of arguments. Expected %d arguments for arr, but got %d.\n", K + M, argc - 8);
+        exit(1);
+    }
+
+    // 解析 arr 数组，从 argv[8] 到 argv[8 + K + M - 1]
+    vector<int> arr(K + M, 0);
+    for (int i = 0; i < K + M; i++) {
+        arr[i] = atoi(argv[8 + i]);
+    }
+
+    // 打印参数以便调试
+    printf("packetsize = %d, strategy = %d, objsize = %d, K = %d, M = %d, W = %d, arr = ", packetsize, stra, objsize, K, M, W);
+    for (int i = 0; i < K + M; i++) {
+        printf("%d ", arr[i]);
+    }
+    printf("\n");
+
+    // 以下是原有的逻辑，不需要修改
+    ZCode *zc;
+    bool isSmart;
+    bool isNormal;
+    bool isWeightedGrouping;
+
+    switch (stra) {
+    case 0:
+        // natual dumb
+        isSmart = false;
+        isNormal = false;
+        zc = (ZCode*) new ZCauchy(K, M, W, arr, isSmart, isNormal, packetsize);
+        break;
+    case 1:
+        // natual smart
+        isSmart = true;
+        isNormal = false;
+        zc = (ZCode*) new ZCauchy(K, M, W, arr, isSmart, isNormal, packetsize);
+        break;
+    case 2:
+        // natual grouping unweighed
+        isNormal = false;
+        isWeightedGrouping = false;
+        zc = (ZCode*) new ZGrouping(K, M, W, arr, isNormal, isWeightedGrouping, packetsize);
+        break;
+    case 3:
+        // natual grouping weighted
+        isNormal = false;
+        isWeightedGrouping = true;
+        zc = (ZCode*) new ZGrouping(K, M, W, arr, isNormal, isWeightedGrouping, packetsize);
+        break;
+    case 4:
+        // normal dumb
+        isSmart = false;
+        isNormal = true;
+        zc = (ZCode*) new ZCauchy(K, M, W, arr, isSmart, isNormal, packetsize);
+        break;
+    case 5:
+        // normal smart
+        isSmart = true;
+        isNormal = true;
+        zc = (ZCode*) new ZCauchy(K, M, W, arr, isSmart, isNormal, packetsize);
+        break;
+    case 6:
+        // normal unweighted
+        isNormal = true;
+        isWeightedGrouping = false;
+        zc = (ZCode*) new ZGrouping(K, M, W, arr, isNormal, isWeightedGrouping, packetsize);
+        break;
+    case 7:
+        // normal weighted
+        isNormal = true;
+        isWeightedGrouping = true;
+        zc = (ZCode*) new ZGrouping(K, M, W, arr, isNormal, isWeightedGrouping, packetsize);
+        break;
+    default:
+        printf("Unknown strategy, exiting...\n");
+        exit(0);
+    }
+    // zc->test_speed();
+    
+    if(strcmp(argv[1], "encode") == 0) {
+        zc->encode_pm(objsize);
+    } else if(strcmp(argv[1], "decode") == 0) {
+        zc->decode_pm(objsize);
+    } else {
+        printf("Unknown command, use 'encode' or 'decode'\n");
+        exit(0);
+    }
 }

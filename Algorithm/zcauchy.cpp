@@ -99,6 +99,10 @@ ZCauchy::~ZCauchy()
         free(erasures);
 }
 
+/**
+ * 对data进行编码，写入到parities
+ * len是所有的数据块大小，每个数据块大小是W*packetsize
+ */
 void ZCauchy::encode_single_chunk(char* data, int len, char**& parities)
 {
     int i,j;
@@ -110,6 +114,23 @@ void ZCauchy::encode_single_chunk(char* data, int len, char**& parities)
         memcpy(encode_buf[i], data + i*packetsize * W, packetsize * W);
     }
     jerasure_schedule_encode(K,M,W,en_schedule,encode_buf,parities, W*packetsize, packetsize);
+}
+
+void ZCauchy::encode_multiple_chunk(char** data, int len, char** parities) {
+    assert(0);  // TODO：还没在ZCauchy中实现这个函数逻辑
+    int i,j;
+    assert(data != NULL);
+    assert(parities != NULL);
+    // assert(len == packetsize * K * W);
+    for(i = 0; i < K; i++) {
+        memcpy(encode_buf[i], data[i], packetsize * W);
+    }
+    jerasure_schedule_encode(K, M, W, en_schedule, encode_buf, parities, W*packetsize, packetsize);
+}
+
+void ZCauchy::decode_multiple_chunk(char** data, int len, char** parities) {
+    printf("ZCauchy::decode_multiple_chunk not implemented yet\n");
+    exit(6657);
 }
 
 void ZCauchy::set_erasure(vector<int> arr)

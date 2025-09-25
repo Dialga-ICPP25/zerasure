@@ -187,6 +187,48 @@ void ZGrouping::encode_single_chunk(char *data, int len, char **&parities)
     free(tdata);
 }
 
+// avx256 SIMD aligned version (_mm256_load_si256)
+void offset_ptrs_avx256_aligned(char **data, size_t len, size_t offset) {
+    size_t simd_width = 4; // AVX256一次处理4个64位指针
+    size_t i = 0;
+    __m256i offset_vec = _mm256_set1_epi64x(offset);
+    for (; i + simd_width <= len; i += simd_width) {
+        __m256i data_vec = _mm256_load_si256((__m256i *)&data[i]);
+        data_vec = _mm256_add_epi64(data_vec, offset_vec);
+        _mm256_store_si256((__m256i *)&data[i], data_vec);
+    }
+    for (; i < len; i++) data[i] += offset;  // cover un-aligned tail
+}
+// AVX-512 SIMD version
+inline void offset_ptrs_avx512(char **data, size_t len, size_t offset) {
+    size_t simd_width = 8; // AVX-512一次处理8个64位指针
+    size_t i = 0;
+    __m512i offset_vec = _mm512_set1_epi64(offset);
+    for (; i + simd_width <= len; i += simd_width) {
+        __m512i data_vec = _mm512_loadu_si512((__m512i *)&data[i]);
+        data_vec = _mm512_add_epi64(data_vec, offset_vec);
+        _mm512_storeu_si512((__m512i *)&data[i], data_vec);
+    }
+    for (; i < len; i++) data[i] += offset;  // cover un-aligned tail
+}
+
+// 我们假设data和parities都是外部gen出来的tasks
+void ZGrouping::encode_multiple_chunk(char **data, int objsize, char **parities)
+{
+    assert(data != NULL);
+    assert(parities != NULL);
+    assert(objsize % (packetsize * W) == 0); // 整除
+
+    // 每次这个do_scheduled_operations只会编码 W*packetsize的数据
+    for (int offset = 0; offset < objsize; offset += packetsize * W) {           
+        do_scheduled_operations(xc->schedule,data,parities);
+        offset_ptrs_avx512(data, K, packetsize * W);
+        offset_ptrs_avx512(parities, M, packetsize * W);
+    }
+}
+
+
+
 void ZGrouping::set_erasure(vector<int> arr)
 {
     int i;
@@ -389,4 +431,46 @@ void ZGrouping::decode_single_chunk(char **&data, char **&parities)
 
     free(tdata);
     free(tpar);
+}
+
+// 新增的函数：解码多个数据块
+void ZGrouping::decode_multiple_chunk(char **data, int objsize, char **parities)
+{
+    assert(data != NULL);
+    assert(parities != NULL);
+    assert(objsize % (packetsize * W) == 0); // 确保objsize是每次迭代处理的块大小的倍数 Ensure objsize is a multiple of the chunk size processed per iteration
+
+    char **tdata = (char**)malloc(K*sizeof(char*)); // 用于当前块的源数据块的临时指针 Temporary pointers for source data blocks for the current chunk
+    char **tpar = (char**)malloc(M*sizeof(char*)); // 用于当前块的目标块（失败的块）的临时指针 Temporary pointers for destination blocks (failed blocks) for the current chunk
+                                                  // 大小M与decode_single_chunk中的逻辑匹配，假设它通过ids[K]...ids[K+M-1]正确映射 Size M matches the logic in decode_single_chunk, assuming it correctly maps via ids[K]...ids[K+M-1]
+
+    // 以 packetsize * W 大小的块迭代对象数据 Iterate through the object data in chunks of size packetsize * W
+    for (int offset = 0; offset < objsize; offset += packetsize * W) {
+        for(int i = 0; i < K; i++) {
+            if(ids[i] < K)
+                tdata[i] = data[ids[i]] + offset;
+            else
+                tdata[i] = parities[ids[i] - K] + offset;
+        }
+
+        // 使用指向当前块的目标块（失败的驱动器）的指针填充tpar Populate tpar with pointers to the destination blocks (failed drives) for the current chunk
+        // 这些指针指示重建的数据应该写入的位置 These pointers indicate where the reconstructed data should be written.
+        for(int i = K; i < K + M; i++) { // 假设循环限制M和索引ids[i]是正确的，按照decode_single_chunk Assuming the loop limit M and indexing ids[i] is correct as per decode_single_chunk
+            if(ids[i] < K) // 失败的块是数据驱动器 Failed block was a data drive
+            {
+                tpar[i-K] = data[ids[i]] + offset;
+            }
+            else // 失败的块是奇偶校验驱动器 Failed block was a parity drive
+            {
+                tpar[i-K] = parities[ids[i] - K] + offset;
+            }
+        }
+
+        // 使用准备好的指针为当前块执行解码操作 Perform the decoding operations for the current chunk using the prepared pointers
+        do_scheduled_operations(de_schedule, tdata, tpar);
+        // 注意：do_scheduled_operations 修改 tpar 指向的内存 Note: do_scheduled_operations modifies the memory pointed to by tpar.
+    }
+
+    // free(tdata);
+    // free(tpar);
 }

@@ -138,7 +138,7 @@ void free2dSchedule5(int **p)
     free(p);
 }
 
-
+// 分配一个row*col的数组
 char** malloc2d(int row, int col)
 {
     printf("Malloc... 2d %d x %d\n",row, col);
